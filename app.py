@@ -51,16 +51,29 @@ def cleanup_uploads_folder():
             file_path = os.path.join(upload_folder, filename)
             try:
                 if os.path.isfile(file_path):
+                    # Force release of any file handles
+                    import gc
+                    gc.collect()
+                    
                     os.remove(file_path)
                     deleted_count += 1
                     print(f"   🗑️ Deleted: {filename}")
+                elif os.path.isdir(file_path):
+                    # Handle subdirectories if any exist
+                    import shutil
+                    shutil.rmtree(file_path)
+                    deleted_count += 1
+                    print(f"   🗑️ Deleted directory: {filename}")
+            except PermissionError:
+                failed_count += 1
+                print(f"   ⚠️ Permission denied: {filename} (file may be in use)")
             except Exception as e:
                 failed_count += 1
                 print(f"   ⚠️ Could not delete {filename}: {e}")
         
-        print(f"✅ Cleanup complete: {deleted_count} files deleted")
+        print(f"✅ Cleanup complete: {deleted_count} items deleted")
         if failed_count > 0:
-            print(f"⚠️ {failed_count} files could not be deleted")
+            print(f"⚠️ {failed_count} items could not be deleted (will be cleaned on next restart)")
         
     except Exception as e:
         print(f"❌ Error during uploads cleanup: {e}")

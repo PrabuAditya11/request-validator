@@ -11,8 +11,11 @@
 
 - [x] Customize the Project
 	- Implement XLSX file processing with pandas
-	- Create MySQL validation logic
-	- Build file upload interface
+	- Create MySQL validation logic with dummy code exclusion
+	- Build file upload interface with multi-sheet support
+	- Generate complete store data structure for new stores
+	- Implement performance optimization with SQL LIKE queries and caching
+	- Add automatic uploads folder cleanup on server restart
 	- Generate error report XLSX files
 
 - [x] Install Required Extensions
