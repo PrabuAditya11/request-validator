@@ -26,6 +26,45 @@ DB_CONFIG = {
 # Ensure upload directory exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
+def cleanup_uploads_folder():
+    """Clean up old files in the uploads folder on server restart"""
+    try:
+        upload_folder = app.config['UPLOAD_FOLDER']
+        if not os.path.exists(upload_folder):
+            os.makedirs(upload_folder, exist_ok=True)
+            print("📁 Created uploads folder")
+            return
+        
+        # Get list of all files in uploads folder
+        files = os.listdir(upload_folder)
+        
+        if not files:
+            print("🧹 Uploads folder is already clean")
+            return
+        
+        deleted_count = 0
+        failed_count = 0
+        
+        print(f"🧹 Cleaning uploads folder: found {len(files)} files...")
+        
+        for filename in files:
+            file_path = os.path.join(upload_folder, filename)
+            try:
+                if os.path.isfile(file_path):
+                    os.remove(file_path)
+                    deleted_count += 1
+                    print(f"   🗑️ Deleted: {filename}")
+            except Exception as e:
+                failed_count += 1
+                print(f"   ⚠️ Could not delete {filename}: {e}")
+        
+        print(f"✅ Cleanup complete: {deleted_count} files deleted")
+        if failed_count > 0:
+            print(f"⚠️ {failed_count} files could not be deleted")
+        
+    except Exception as e:
+        print(f"❌ Error during uploads cleanup: {e}")
+
 # Cache for database lookups to avoid repeated queries
 lookup_cache = {
     'account': {},
@@ -936,6 +975,9 @@ def download_file(filename):
         return redirect(url_for('index'))
 
 if __name__ == '__main__':
+    # Clean up old files from uploads folder on server restart
+    cleanup_uploads_folder()
+    
     # Test database connection before starting the server
     if test_database_connection():
         app.run(debug=True, host='0.0.0.0', port=5000)
