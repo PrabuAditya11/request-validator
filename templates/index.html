@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store Code Validator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .upload-section {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+        .upload-section:hover {
+            border-color: #007bff;
+        }
+        .file-input {
+            margin: 20px 0;
+        }
+        .file-input input[type="file"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 100%;
+            max-width: 400px;
+        }
+        .submit-btn {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        .submit-btn:hover {
+            background-color: #0056b3;
+        }
+        .submit-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .alert {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .alert-success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .alert-error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .alert-warning {
+            background-color: #fff3cd;
+            border-color: #ffeaa7;
+            color: #856404;
+        }
+        .info-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+        .info-section h3 {
+            color: #495057;
+            margin-top: 0;
+        }
+        .info-section ul {
+            padding-left: 20px;
+        }
+        .info-section li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Store Code Validator</h1>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'error' if category == 'error' else category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('upload_file') }}" method="post" enctype="multipart/form-data" id="uploadForm">
+            <div class="upload-section">
+                <h3>Upload Excel File</h3>
+                <p>Select an Excel file (.xlsx or .xls) containing store data for validation</p>
+                <p><strong>📚 Multi-sheet support:</strong> The system will automatically process all sheets in your Excel file</p>
+                <div class="file-input">
+                    <input type="file" name="file" id="fileInput" accept=".xlsx,.xls" required>
+                </div>
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    Validate Store Codes
+                </button>
+            </div>
+        </form>
+
+        <div class="info-section">
+            <h3>Expected Excel Format</h3>
+            <p>Your Excel file should contain the following columns in any sheet:</p>
+            <ul>
+                <li><strong>Store Code</strong> - Unique identifier for each store (required for validation)</li>
+                <li><strong>Store Name</strong> - Name of the store</li>
+                <li><strong>Account Name</strong> - Associated account name</li>
+                <li><strong>Channel</strong> - Distribution channel</li>
+                <li><strong>DC Name</strong> - Distribution center name</li>
+                <li><strong>Area</strong> - Geographic area</li>
+                <li><strong>Cluster</strong> - Store cluster</li>
+                <li><strong>Cover By</strong> - Coverage information</li>
+                <li><strong>Remarks</strong> - Additional notes</li>
+            </ul>
+            <p><strong>📚 Multi-sheet Processing:</strong> The system will automatically process all sheets in your Excel file. Each sheet will be checked independently, and results will be combined.</p>
+            <p><strong>Note:</strong> The system will check if all store codes in your file exist in the database. 
+            If any store codes are not found, you'll receive a complete Excel file with all store table columns populated and ready for database import. The system will automatically:
+            <ul style="text-align: left; margin-top: 10px;">
+                <li>Process all sheets in your Excel file</li>
+                <li><strong>🚫 Exclude dummy store codes:</strong> Store codes containing 'dummy' (case-insensitive) will be automatically excluded from processing</li>
+                <li>Assign sequential store IDs starting from the next available ID</li>
+                <li>Match account names, DC names, areas, and clusters to existing database records</li>
+                <li>Generate proper timestamps and default values for all required fields</li>
+                <li>Format the data for direct import into your store table</li>
+                <li>Track which sheet each record came from for easy reference</li>
+            </ul>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', function() {
+            const submitBtn = document.getElementById('submitBtn');
+            const fileInput = document.getElementById('fileInput');
+            
+            if (fileInput.files.length === 0) {
+                alert('Please select a file first.');
+                return false;
+            }
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Processing...';
+        });
+
+        document.getElementById('fileInput').addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const fileSize = (file.size / 1024 / 1024).toFixed(2);
+                if (fileSize > 16) {
+                    alert('File size must be less than 16MB');
+                    this.value = '';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

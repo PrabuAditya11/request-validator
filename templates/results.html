@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validation Results - Store Code Validator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .results-section {
+            text-align: center;
+            padding: 30px;
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        .download-btn {
+            background-color: #28a745;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            text-decoration: none;
+            display: inline-block;
+            margin: 10px;
+        }
+        .download-btn:hover {
+            background-color: #218838;
+            text-decoration: none;
+            color: white;
+        }
+        .back-btn {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .back-btn:hover {
+            background-color: #0056b3;
+            text-decoration: none;
+            color: white;
+        }
+        .alert {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .alert-warning {
+            background-color: #fff3cd;
+            border-color: #ffeaa7;
+            color: #856404;
+        }
+        .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        .warning-icon {
+            color: #ffc107;
+        }
+        .instructions {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            text-align: left;
+        }
+        .instructions h3 {
+            color: #495057;
+            margin-top: 0;
+        }
+        .buttons-container {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Validation Results</h1>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'error' if category == 'error' else category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="results-section">
+            <div class="icon warning-icon">⚠️</div>
+            {% if is_new_stores %}
+                <h2>New Stores Found</h2>
+                <p><strong>{{ invalid_count }}</strong> store code(s) were not found in the database and need to be added.</p>
+            {% else %}
+                <h2>Invalid Store Codes Found</h2>
+                <p><strong>{{ invalid_count }}</strong> store code(s) were not found in the database.</p>
+            {% endif %}
+            
+            <div class="buttons-container">
+                {% if is_new_stores %}
+                    <a href="{{ url_for('download_file', filename=error_file) }}" class="download-btn">
+                        📁 Download Complete Store Data
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('download_file', filename=error_file) }}" class="download-btn">
+                        📁 Download Error Report
+                    </a>
+                {% endif %}
+                <br>
+                <a href="{{ url_for('index') }}" class="back-btn">
+                    ← Upload Another File
+                </a>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>Next Steps:</h3>
+            {% if is_new_stores %}
+                <ol>
+                    <li><strong>Download the complete store data</strong> - This Excel file contains all the store information formatted for database import.</li>
+                    <li><strong>Review the generated data:</strong>
+                        <ul>
+                            <li>Store IDs are automatically assigned starting from the next available ID</li>
+                            <li>Account, DC, Area, and Cluster IDs are matched from existing database records</li>
+                            <li>Missing references default to ID = 1</li>
+                            <li>All required fields are populated with appropriate default values</li>
+                        </ul>
+                    </li>
+                    <li><strong>Import to database:</strong> The file is ready for direct import into your store table</li>
+                    <li><strong>Verify imported data</strong> and update any incorrect mappings if needed</li>
+                </ol>
+                
+                <h3>Generated File Contents:</h3>
+                <p>The downloaded Excel file contains all columns from the store table structure:</p>
+                <ul>
+                    <li><strong>store_id</strong> - Auto-generated sequential IDs</li>
+                    <li><strong>store_code, store_name</strong> - From your Excel file</li>
+                    <li><strong>address</strong> - Populated from cluster column</li>
+                    <li><strong>account_id, dc_id, area_id, cluster_id</strong> - Matched from database</li>
+                    <li><strong>created, modified</strong> - Current timestamp</li>
+                    <li><strong>is_active, is_photo_allowed</strong> - Set to 1 (enabled)</li>
+                    <li><strong>Other fields</strong> - Set to appropriate defaults</li>
+                </ul>
+            {% else %}
+                <ol>
+                    <li><strong>Download the error report</strong> - This Excel file contains only the rows with invalid store codes.</li>
+                    <li><strong>Review the invalid store codes</strong> - Check if these are new stores that need to be added to the database, or if there are typos in the store codes.</li>
+                    <li><strong>Correct the issues:</strong>
+                        <ul>
+                            <li>Add missing stores to the database, OR</li>
+                            <li>Fix any typos in the store codes in your original file</li>
+                        </ul>
+                    </li>
+                    <li><strong>Re-upload your corrected file</strong> to validate again.</li>
+                </ol>
+                
+                <h3>Error Report Contents:</h3>
+                <p>The downloaded Excel file contains all the original columns from your upload, but only includes the rows where the store codes were not found in the database.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Auto-cleanup: You might want to implement a cleanup mechanism for temporary files
+        // This is just a placeholder for potential future enhancement
+        console.log('Results page loaded. Error file: {{ error_file }}');
+    </script>
+</body>
+</html>
